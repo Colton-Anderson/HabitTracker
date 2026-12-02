@@ -23,14 +23,15 @@ struct CalendarView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 brandBar
-                if habits.isEmpty { emptyCard }
+                if activeHabits.isEmpty { emptyCard }
                 VStack(spacing: 12) {
                     monthHeader
                     VStack(spacing: 6) {
                         weekdayHeader
+                        let schedules = habits.map { $0.schedule() } // index once per render
                         LazyVGrid(columns: columns, spacing: 6) {
                             ForEach(Array(cells.enumerated()), id: \.offset) { _, date in
-                                if let date { dayButton(date) } else { Color.clear.frame(height: 1) }
+                                if let date { dayButton(date, schedules: schedules) } else { Color.clear.frame(height: 1) }
                             }
                         }
                     }
@@ -51,7 +52,7 @@ struct CalendarView: View {
 
     private var brandBar: some View {
         HStack {
-            (Text("Habit") + Text("Grid").foregroundStyle(Theme.accent))
+            Text("Habit\(Text("Grid").foregroundStyle(Theme.accent))")
                 .font(.system(size: 24, weight: .bold))
                 .tracking(-0.4)
             Spacer()
@@ -142,14 +143,17 @@ struct CalendarView: View {
             + (0..<count).map { cal.date(byAdding: .day, value: $0, to: month) }
     }
 
-    private func dayButton(_ date: Date) -> some View {
+    /// Archived habits still count toward past days, but don't make the app "set up".
+    private var activeHabits: [Habit] { habits.filter { !$0.isArchived } }
+
+    private func dayButton(_ date: Date, schedules: [HabitSchedule]) -> some View {
         let isFuture = date > cal.startOfDay(for: .now) && !cal.isDateInToday(date)
         return Button {
             selectedDay = SelectedDay(date: date)
         } label: {
             DayCell(
                 date: date,
-                summary: DaySummary(day: date, habits: habits),
+                summary: DaySummary(day: date, schedules: schedules),
                 isToday: cal.isDateInToday(date),
                 isSelected: selectedDay.map { cal.isDate($0.date, inSameDayAs: date) } ?? false,
                 isFuture: isFuture

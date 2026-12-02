@@ -72,7 +72,7 @@ struct HabitEditorView: View {
                 } header: {
                     Text("Cadence")
                 } footer: {
-                    Text(cadence.explanation)
+                    Text(cadenceFooter)
                 }
 
                 Section {
@@ -87,9 +87,18 @@ struct HabitEditorView: View {
                     Text(startFooter)
                 }
 
-                if habit != nil {
+                if let habit {
                     Section {
-                        Button("Delete Habit", role: .destructive) { confirmingDelete = true }
+                        if habit.isArchived {
+                            Button("Restore Habit") { setArchived(false) }
+                        } else {
+                            Button("Archive Habit") { setArchived(true) }
+                        }
+                        Button("Delete Permanently", role: .destructive) { confirmingDelete = true }
+                    } footer: {
+                        Text(habit.isArchived
+                             ? "Archived \(habit.archivedAt!.formatted(date: .abbreviated, time: .omitted)). Restoring schedules it again from today."
+                             : "Archiving hides the habit and stops reminders, but keeps its history on your calendar.")
                     }
                 }
             }
@@ -104,13 +113,13 @@ struct HabitEditorView: View {
                 }
             }
             .confirmationDialog("Delete \u{201C}\(trimmedName)\u{201D}?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-                Button("Delete Habit", role: .destructive) {
+                Button("Delete Permanently", role: .destructive) {
                     if let habit { context.delete(habit) }
                     context.saveAndRefreshReminders()
                     dismiss()
                 }
             } message: {
-                Text("Its check-in history will be deleted too.")
+                Text("This erases its check-in history from your calendar. To keep the history, archive it instead.")
             }
         }
     }
@@ -150,12 +159,26 @@ struct HabitEditorView: View {
         backfill ? Calendar.current.startOfDay(for: startDate) : nil
     }
 
+    private var cadenceFooter: String {
+        guard let habit, cadence != habit.cadence, habit.startDay() < Calendar.current.startOfDay(for: .now) else {
+            return cadence.explanation
+        }
+        return cadence.explanation + " Applies from today; past days keep the old schedule."
+    }
+
+    private func setArchived(_ archived: Bool) {
+        guard let habit else { return }
+        habit.setArchived(archived)
+        context.saveAndRefreshReminders()
+        dismiss()
+    }
+
     private func save() {
         if let habit {
             habit.name = trimmedName
             habit.icon = icon
-            habit.cadence = cadence
             habit.startDate = chosenStart
+            habit.changeCadence(to: cadence) // earlier days keep their old schedule
         } else {
             context.insert(Habit(name: trimmedName, icon: icon, cadence: cadence, startDate: chosenStart))
         }

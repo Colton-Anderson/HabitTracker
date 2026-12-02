@@ -6,7 +6,7 @@
 import Foundation
 
 /// How often a habit is expected to happen.
-enum Cadence: Equatable {
+nonisolated enum Cadence: Equatable, Sendable {
     /// Every single day.
     case daily
     /// On specific days of the week. Uses `Calendar` weekday numbers (1 = Sunday … 7 = Saturday).
@@ -27,6 +27,16 @@ enum Cadence: Equatable {
             case .weekly: "Weekly"
             case .interval: "Interval"
             }
+        }
+    }
+
+    /// Rebuild from stored fields; unknown kinds fall back to daily.
+    init(kind: String, weekdays: [Int], timesPerWeek: Int, interval: Int) {
+        switch Kind(rawValue: kind) ?? .daily {
+        case .daily: self = .daily
+        case .weekdays: self = .weekdays(Set(weekdays))
+        case .weekly: self = .timesPerWeek(timesPerWeek)
+        case .interval: self = .everyNDays(interval)
         }
     }
 
@@ -78,7 +88,7 @@ enum Cadence: Equatable {
     }
 }
 
-extension Calendar {
+nonisolated extension Calendar {
     /// Weekday numbers (1…7) in display order for the user's locale.
     var orderedWeekdays: [Int] {
         (0..<7).map { (firstWeekday - 1 + $0) % 7 + 1 }

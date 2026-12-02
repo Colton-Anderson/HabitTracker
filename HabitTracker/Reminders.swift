@@ -72,13 +72,14 @@ enum ReminderPlanner {
         guard settings.enabled, settings.isValid else { return [] }
         var result: [PlannedReminder] = []
         let today = cal.startOfDay(for: now)
+        let schedules = habits.map { $0.schedule(cal) }
 
         for offset in 0..<days {
             guard let day = cal.date(byAdding: .day, value: offset, to: today),
                   let deadline = time(settings.deadlineMinutes, on: day, cal)
             else { continue }
 
-            let summary = DaySummary(day: day, habits: habits, calendar: cal)
+            let summary = DaySummary(day: day, schedules: schedules)
             guard summary.due > 0, summary.done < summary.due else { continue }
 
             var minutes = settings.startMinutes
