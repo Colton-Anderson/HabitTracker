@@ -34,7 +34,7 @@ struct HabitEditorView: View {
         _interval = State(initialValue: habit?.cadenceInterval ?? 2)
         let cal = Calendar.current
         _backfill = State(initialValue: habit?.startDate != nil)
-        _startDate = State(initialValue: habit?.startDay
+        _startDate = State(initialValue: habit?.startDay()
             ?? cal.date(byAdding: .day, value: -7, to: cal.startOfDay(for: .now))!)
     }
 
