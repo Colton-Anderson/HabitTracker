@@ -73,7 +73,7 @@ enum Cadence: Equatable {
         case .timesPerWeek(let n):
             "Shows up every day until you've done it \(n) \(n == 1 ? "time" : "times") that week."
         case .everyNDays(let n):
-            "Scheduled every \(n) days, starting the day the habit was created."
+            "Scheduled every \(n) days, counting from the start date."
         }
     }
 }

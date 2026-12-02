@@ -20,6 +20,8 @@ struct HabitEditorView: View {
     @State private var weekdays: Set<Int>
     @State private var timesPerWeek: Int
     @State private var interval: Int
+    @State private var backfill: Bool
+    @State private var startDate: Date
     @State private var confirmingDelete = false
 
     init(habit: Habit?) {
@@ -30,6 +32,10 @@ struct HabitEditorView: View {
         _weekdays = State(initialValue: Set(habit?.cadenceWeekdays ?? Cadence.workdays.sorted()))
         _timesPerWeek = State(initialValue: habit?.cadenceTimesPerWeek ?? 3)
         _interval = State(initialValue: habit?.cadenceInterval ?? 2)
+        let cal = Calendar.current
+        _backfill = State(initialValue: habit?.startDate != nil)
+        _startDate = State(initialValue: habit?.startDay
+            ?? cal.date(byAdding: .day, value: -7, to: cal.startOfDay(for: .now))!)
     }
 
     private var cadence: Cadence {
@@ -69,6 +75,18 @@ struct HabitEditorView: View {
                     Text(cadence.explanation)
                 }
 
+                Section {
+                    Toggle("Backfill past days", isOn: $backfill.animation())
+                    if backfill {
+                        DatePicker("Start date", selection: $startDate,
+                                   in: ...Date.now, displayedComponents: .date)
+                    }
+                } header: {
+                    Text("Start")
+                } footer: {
+                    Text(startFooter)
+                }
+
                 if habit != nil {
                     Section {
                         Button("Delete Habit", role: .destructive) { confirmingDelete = true }
@@ -88,12 +106,23 @@ struct HabitEditorView: View {
             .confirmationDialog("Delete \u{201C}\(trimmedName)\u{201D}?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                 Button("Delete Habit", role: .destructive) {
                     if let habit { context.delete(habit) }
+                    try? context.save()
                     dismiss()
                 }
             } message: {
                 Text("Its check-in history will be deleted too.")
             }
         }
+    }
+
+    private var startFooter: String {
+        guard backfill else {
+            let created = habit?.createdAt ?? .now
+            return Calendar.current.isDateInToday(created)
+                ? "Tracking starts today."
+                : "Tracking started \(created.formatted(date: .abbreviated, time: .omitted))."
+        }
+        return "Days from \(startDate.formatted(date: .abbreviated, time: .omitted)) onward count toward your calendar. Tap any past day to log it."
     }
 
     @ViewBuilder
@@ -117,14 +146,20 @@ struct HabitEditorView: View {
         }
     }
 
+    private var chosenStart: Date? {
+        backfill ? Calendar.current.startOfDay(for: startDate) : nil
+    }
+
     private func save() {
         if let habit {
             habit.name = trimmedName
             habit.icon = icon
             habit.cadence = cadence
+            habit.startDate = chosenStart
         } else {
-            context.insert(Habit(name: trimmedName, icon: icon, cadence: cadence))
+            context.insert(Habit(name: trimmedName, icon: icon, cadence: cadence, startDate: chosenStart))
         }
+        try? context.save()
         dismiss()
     }
 }

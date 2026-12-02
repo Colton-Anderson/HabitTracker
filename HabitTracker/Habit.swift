@@ -11,6 +11,10 @@ final class Habit {
     var name: String
     var icon: String
     var createdAt: Date
+    /// First day the habit is tracked. Set to an earlier date to backfill;
+    /// nil means it starts the day it was created. Optional so existing
+    /// stores migrate without a default.
+    var startDate: Date?
 
     // Cadence is stored as flat fields (each with a default) so SwiftData can
     // migrate existing stores. Read and write it through `cadence`.
@@ -22,10 +26,11 @@ final class Habit {
     @Relationship(deleteRule: .cascade, inverse: \HabitLog.habit)
     var logs: [HabitLog] = []
 
-    init(name: String, icon: String = "checkmark.circle", cadence: Cadence = .daily) {
+    init(name: String, icon: String = "checkmark.circle", cadence: Cadence = .daily, startDate: Date? = nil) {
         self.name = name
         self.icon = icon
         self.createdAt = .now
+        self.startDate = startDate.map { Calendar.current.startOfDay(for: $0) }
         self.cadence = cadence
     }
 
@@ -52,7 +57,8 @@ final class Habit {
     // MARK: - Schedule
 
     private var cal: Calendar { .current }
-    private var startDay: Date { cal.startOfDay(for: createdAt) }
+    /// The first tracked day (start date if backfilled, otherwise creation day).
+    var startDay: Date { cal.startOfDay(for: startDate ?? createdAt) }
 
     /// The check-in (yes or no) recorded for a day, if any.
     func log(on day: Date) -> HabitLog? {

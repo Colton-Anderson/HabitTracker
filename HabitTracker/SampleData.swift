@@ -39,7 +39,7 @@ enum SampleData {
         }
 
         for habit in habits {
-            habit.createdAt = start
+            habit.startDate = start
             context.insert(habit)
         }
         var day = start
