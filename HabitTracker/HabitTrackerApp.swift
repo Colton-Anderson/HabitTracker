@@ -11,6 +11,12 @@ import SwiftData
 @main
 struct HabitTrackerApp: App {
     var sharedModelContainer: ModelContainer = {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-seedSampleData") {
+            return SampleData.container
+        }
+        #endif
+
         let schema = Schema([
             Habit.self,
             HabitLog.self,
