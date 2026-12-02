@@ -25,7 +25,7 @@ struct HabitListView: View {
                 }
                 .onDelete { offsets in
                     for index in offsets { context.delete(habits[index]) }
-                    try? context.save()
+                    context.saveAndRefreshReminders()
                 }
             }
             .scrollContentBackground(.hidden)

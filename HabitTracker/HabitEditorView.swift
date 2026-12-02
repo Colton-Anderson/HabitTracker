@@ -106,7 +106,7 @@ struct HabitEditorView: View {
             .confirmationDialog("Delete \u{201C}\(trimmedName)\u{201D}?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                 Button("Delete Habit", role: .destructive) {
                     if let habit { context.delete(habit) }
-                    try? context.save()
+                    context.saveAndRefreshReminders()
                     dismiss()
                 }
             } message: {
@@ -159,7 +159,7 @@ struct HabitEditorView: View {
         } else {
             context.insert(Habit(name: trimmedName, icon: icon, cadence: cadence, startDate: chosenStart))
         }
-        try? context.save()
+        context.saveAndRefreshReminders()
         dismiss()
     }
 }

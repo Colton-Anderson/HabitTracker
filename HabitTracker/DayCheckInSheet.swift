@@ -104,7 +104,7 @@ struct DayCheckInSheet: View {
                 habit.logs.append(HabitLog(date: start, completed: done))
             }
         }
-        try? context.save()
+        context.saveAndRefreshReminders()
         dismiss()
     }
 }
